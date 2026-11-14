@@ -1,0 +1,24 @@
+{
+  "name": "punto-dulce-backend",
+  "version": "1.0.0",
+  "description": "API REST del sistema de punto de venta El Rincón Dulce (Node.js + Express + SQL Server)",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "migrate": "node scripts/migrate-mysql-to-mssql.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "morgan": "^1.10.0",
+    "mssql": "^11.0.1",
+    "multer": "^2.0.1"
+  },
+  "devDependencies": {
+    "mysql2": "^3.11.3",
+    "nodemon": "^3.1.4"
+  }
+}

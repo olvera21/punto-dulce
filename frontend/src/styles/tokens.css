@@ -1,0 +1,53 @@
+:root {
+  /* ---------- Paleta: seria, profesional — rosa mexicano + verde menta ---------- */
+  --color-bg: #F6F8F7;
+  --color-bg-alt: #EFF3F1;
+  --color-surface: #FFFFFF;
+  --color-surface-sunken: #F1F4F3;
+  --color-border: #E1E7E5;
+  --color-border-soft: #EAEEED;
+
+  --color-text: #1F2A28;
+  --color-text-muted: #64726E;
+  --color-text-faint: #99A5A1;
+
+  /* Acento principal: rosa mexicano, tono sobrio (nombre de variable "rose" por compatibilidad) */
+  --color-rose: #A6316C;
+  --color-rose-strong: #832553;
+  --color-rose-soft: #F1DCE6;
+
+  /* Acento secundario: verde menta (estados positivos / ganancias) */
+  --color-sage: #2E9C7D;
+  --color-sage-strong: #1F7A62;
+  --color-sage-soft: #DBF0E8;
+
+  /* Advertencias suaves */
+  --color-gold: #B98A2E;
+  --color-gold-strong: #8F6A1F;
+  --color-gold-soft: #F1E7D0;
+
+  /* Etiquetas informativas neutrales (antes lavanda, ahora gris azulado serio) */
+  --color-lavender: #52666E;
+  --color-lavender-strong: #37464C;
+  --color-lavender-soft: #E4E9EB;
+
+  --color-danger: #A3312C;
+  --color-danger-strong: #83221E;
+  --color-danger-soft: #F2DBD9;
+
+  /* ---------- Tipografía ---------- */
+  --font-display: 'Fraunces', 'Georgia', serif;
+  --font-body: 'Manrope', -apple-system, sans-serif;
+
+  /* ---------- Forma ---------- */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(52, 40, 42, 0.05);
+  --shadow-md: 0 6px 20px rgba(52, 40, 42, 0.07);
+  --shadow-lg: 0 16px 40px rgba(52, 40, 42, 0.10);
+
+  --sidebar-w: 248px;
+}

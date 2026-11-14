@@ -1,0 +1,15 @@
+# Dependencias y compilados
+node_modules/
+dist/
+
+# Configuración con contraseñas (usa backend/.env.example como guía)
+.env
+
+# Datos reales del negocio (clientes, teléfonos, ventas): no se suben
+backend/sql/datos_produccion.sql
+
+# Logs y archivos del sistema
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
