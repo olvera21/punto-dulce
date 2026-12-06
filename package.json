@@ -1,0 +1,78 @@
+{
+  "name": "punto-dulce",
+  "productName": "Punto Dulce",
+  "version": "1.0.0",
+  "description": "Punto de venta Punto Dulce (escritorio)",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "instalar": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently -k -n ui,app \"npm --prefix frontend run dev -- --mode desktop\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER=http://localhost:5173 node scripts/electron.js .\"",
+    "build:ui": "npm --prefix frontend run build -- --mode desktop",
+    "start": "npm run build:ui && node scripts/electron.js .",
+    "test": "node --test tests/pricing.test.js tests/validate.test.js tests/conexion.test.js tests/servidor.test.js",
+    "dist": "npm run build:ui && electron-builder --win",
+    "icono": "node scripts/electron.js scripts/icono.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "morgan": "^1.10.0",
+    "mssql": "^11.0.1",
+    "multer": "^2.0.1"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "wait-on": "^9.5.1"
+  },
+  "build": {
+    "appId": "mx.puntodulce.pos",
+    "productName": "Punto Dulce",
+    "copyright": "Punto Dulce",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "backend/src/**",
+      "frontend/dist/**",
+      "build/icon.png",
+      "package.json",
+      "!**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "backend/uploads",
+        "to": "uploads"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "PuntoDulce-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Punto Dulce",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "author": "Eduardo Olvera Camacho"
+}

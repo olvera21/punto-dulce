@@ -2,7 +2,8 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
+// En escritorio la carpeta va en %APPDATA%\Punto Dulce\uploads (dentro del programa instalado no se puede escribir)
+const UPLOAD_DIR = process.env.POS_UPLOADS_DIR || path.join(__dirname, '..', '..', 'uploads');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const storage = multer.diskStorage({

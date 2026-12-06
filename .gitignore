@@ -13,3 +13,6 @@ backend/sql/datos_produccion.sql
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Escritorio: instaladores generados
+release/

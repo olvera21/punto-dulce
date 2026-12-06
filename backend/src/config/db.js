@@ -2,13 +2,18 @@ const sql = require('mssql');
 require('dotenv').config();
 
 /** @type {sql.config} */
+// DB_INSTANCE: instancia con nombre (ej. SQLEXPRESS). Si se usa, el puerto lo resuelve
+// el servicio SQL Server Browser y DB_PORT se ignora.
+const instancia = process.env.DB_INSTANCE || undefined;
+
 const config = {
   server: process.env.DB_SERVER || 'localhost',
-  port: parseInt(process.env.DB_PORT || '1433', 10),
+  ...(instancia ? {} : { port: parseInt(process.env.DB_PORT || '1433', 10) }),
   database: process.env.DB_NAME || 'PuntoDulceDB',
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   options: {
+    ...(instancia ? { instanceName: instancia } : {}),
     encrypt: process.env.DB_ENCRYPT === 'true',
     trustServerCertificate: process.env.DB_TRUST_SERVER_CERT !== 'false',
     // SQL Server guarda SYSDATETIME() en la hora local de la máquina, no en UTC.
