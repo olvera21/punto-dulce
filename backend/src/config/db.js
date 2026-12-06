@@ -1,35 +1,43 @@
 const sql = require('mssql');
 require('dotenv').config();
 
-/** @type {sql.config} */
-// DB_INSTANCE: instancia con nombre (ej. SQLEXPRESS). Si se usa, el puerto lo resuelve
-// el servicio SQL Server Browser y DB_PORT se ignora.
-const instancia = process.env.DB_INSTANCE || undefined;
+/**
+ * Arma la configuración a partir de las variables de entorno. Es función para que el
+ * programa de escritorio pueda cambiar de conexión sin reiniciarse (ver reconectar()).
+ * @returns {sql.config}
+ */
+function construirConfig() {
+  // DB_INSTANCE: instancia con nombre (ej. SQLEXPRESS). Si se usa, el puerto lo resuelve
+  // el servicio SQL Server Browser y DB_PORT se ignora.
+  const instancia = process.env.DB_INSTANCE || undefined;
 
-const config = {
-  server: process.env.DB_SERVER || 'localhost',
-  ...(instancia ? {} : { port: parseInt(process.env.DB_PORT || '1433', 10) }),
-  database: process.env.DB_NAME || 'PuntoDulceDB',
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  options: {
-    ...(instancia ? { instanceName: instancia } : {}),
-    encrypt: process.env.DB_ENCRYPT === 'true',
-    trustServerCertificate: process.env.DB_TRUST_SERVER_CERT !== 'false',
-    // SQL Server guarda SYSDATETIME() en la hora local de la máquina, no en UTC.
-    // Sin esto, el driver etiqueta esos valores como si ya fueran UTC y les resta
-    // horas de más al mostrarlos, lo que llegaba a cruzar la medianoche y hacía
-    // ver ventas/deudas con la fecha equivocada (o "duplicadas" en el día vecino).
-    useUTC: false,
-  },
-  pool: {
-    max: 10,
-    min: 0,
-    idleTimeoutMillis: 30000,
-  },
-  connectionTimeout: 10000,
-  requestTimeout: 15000,
-};
+  return {
+    server: process.env.DB_SERVER || 'localhost',
+    ...(instancia ? {} : { port: parseInt(process.env.DB_PORT || '1433', 10) }),
+    database: process.env.DB_NAME || 'PuntoDulceDB',
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    options: {
+      ...(instancia ? { instanceName: instancia } : {}),
+      encrypt: process.env.DB_ENCRYPT === 'true',
+      trustServerCertificate: process.env.DB_TRUST_SERVER_CERT !== 'false',
+      // SQL Server guarda SYSDATETIME() en la hora local de la máquina, no en UTC.
+      // Sin esto, el driver etiqueta esos valores como si ya fueran UTC y les resta
+      // horas de más al mostrarlos, lo que llegaba a cruzar la medianoche y hacía
+      // ver ventas/deudas con la fecha equivocada (o "duplicadas" en el día vecino).
+      useUTC: false,
+    },
+    pool: {
+      max: 10,
+      min: 0,
+      idleTimeoutMillis: 30000,
+    },
+    connectionTimeout: 10000,
+    requestTimeout: 15000,
+  };
+}
+
+const config = construirConfig();
 
 let poolPromise;
 
@@ -66,4 +74,19 @@ function getPool() {
   return poolPromise;
 }
 
-module.exports = { sql, getPool, config };
+/**
+ * Cierra el pool actual y vuelve a leer la conexión de las variables de entorno.
+ * La usa el programa de escritorio al guardar una conexión nueva.
+ */
+async function reconectar() {
+  const anterior = poolPromise;
+  poolPromise = null;
+  Object.keys(config).forEach((k) => delete config[k]);
+  Object.assign(config, construirConfig());
+  if (anterior) {
+    try { (await anterior).close(); } catch { /* el pool anterior ya estaba caído */ }
+  }
+  return getPool();
+}
+
+module.exports = { sql, getPool, reconectar, config };

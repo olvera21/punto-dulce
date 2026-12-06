@@ -82,7 +82,7 @@ async function inicio() {
   prepararImagenes();
   process.env.NODE_ENV = app.isPackaged ? 'production' : 'development';
 
-  const c = conexion.leer();
+  const c = await conexion.leer();
   if (!c) return abrirConexion({ primeraVez: true });
 
   conexion.aplicarAlEntorno(c);
@@ -179,6 +179,9 @@ function crearMenu() {
 
 // ---------- Ventana de conexión ----------
 
+// true mientras se guarda una conexión nueva: cerrar la ventana de conexión no debe cerrar el programa
+let cambiandoConexion = false;
+
 function abrirConexion({ primeraVez = false, error = null }) {
   if (ventanaConexion) return ventanaConexion.focus();
   ventanaConexion = new BrowserWindow({
@@ -201,7 +204,7 @@ function abrirConexion({ primeraVez = false, error = null }) {
   ventanaConexion.setMenu(null);
   ventanaConexion.on('closed', () => {
     ventanaConexion = null;
-    if (!ventana) app.quit(); // sin conexión no hay programa que mostrar
+    if (!ventana && !cambiandoConexion) app.quit(); // sin conexión no hay programa que mostrar
   });
   ventanaConexion.loadFile(path.join(__dirname, 'conexion.html'), {
     query: { primeraVez: primeraVez ? '1' : '0', error: error || '' },
@@ -209,19 +212,43 @@ function abrirConexion({ primeraVez = false, error = null }) {
 }
 
 function registrarIpcConexion() {
-  ipcMain.handle('conexion:cargar', () => conexion.leer() || conexion.sugerida());
+  ipcMain.handle('conexion:cargar', async () => (await conexion.leer()) || conexion.sugerida());
   ipcMain.handle('conexion:probar', (e, datos) => conexion.probar(datos || {}));
   ipcMain.handle('conexion:guardar', async (e, datos) => {
     const prueba = await conexion.probar(datos || {});
     if (!prueba.ok) return prueba;
-    conexion.guardar(datos);
-    // Se reinicia para que todo el sistema use la conexión nueva desde cero
-    setTimeout(() => { app.relaunch(); app.exit(0); }, 300);
+    const c = await conexion.guardar(datos);
+    conexion.aplicarAlEntorno(c);
+    // Se aplica sin reiniciar el programa (un reinicio cerraría también Vite en npm run dev)
+    setTimeout(() => usarConexionNueva().catch((err) => {
+      console.error('No se pudo abrir con la conexión nueva:', err);
+      dialog.showErrorBox(`${NOMBRE} no pudo iniciar`, String(err?.message || err));
+      app.quit();
+    }), 600);
     return prueba;
   });
 }
 
-app.on('window-all-closed', () => app.quit());
+async function usarConexionNueva() {
+  cambiandoConexion = true;
+  try {
+    if (ventana) {
+      // El programa ya estaba abierto: se reconecta el pool y se recargan las pantallas
+      await require('../backend/src/config/db').reconectar();
+      ventana.webContents.reload();
+    } else {
+      await abrirPrograma();
+    }
+    // La ventana de conexión se cierra hasta que el programa ya está abierto
+    ventanaConexion?.close();
+  } finally {
+    cambiandoConexion = false;
+  }
+}
+
+app.on('window-all-closed', () => {
+  if (!cambiandoConexion) app.quit();
+});
 
 app.on('will-quit', () => {
   servidor?.close();

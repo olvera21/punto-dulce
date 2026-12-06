@@ -18,28 +18,38 @@ const DEFAULTS = {
 
 const archivo = () => path.join(app.getPath('userData'), 'conexion.json');
 
-function cifrar(texto) {
+async function cifrar(texto) {
   if (!texto) return { tipo: 'vacia', valor: '' };
-  if (safeStorage.isEncryptionAvailable()) {
-    return { tipo: 'safeStorage', valor: safeStorage.encryptString(texto).toString('base64') };
+  if (await safeStorage.isAsyncEncryptionAvailable()) {
+    return { tipo: 'safeStorage', valor: (await safeStorage.encryptStringAsync(texto)).toString('base64') };
   }
   return { tipo: 'texto', valor: texto };
 }
 
-function descifrar(c) {
+async function descifrar(c) {
   if (!c || c.tipo === 'vacia') return '';
-  if (c.tipo === 'safeStorage') return safeStorage.decryptString(Buffer.from(c.valor, 'base64'));
+  if (c.tipo === 'safeStorage') {
+    const { result } = await safeStorage.decryptStringAsync(Buffer.from(c.valor, 'base64'));
+    return result;
+  }
   return c.valor || '';
 }
 
-/** Conexión guardada, o null si todavía no se configura. */
-function leer() {
+/** Conexión guardada, o null si todavía no se configura (o no se pudo leer). */
+async function leer() {
+  let guardada;
   try {
-    const guardada = JSON.parse(fs.readFileSync(archivo(), 'utf8'));
-    const { contrasena, ...resto } = guardada;
-    return { ...DEFAULTS, ...resto, contrasena: descifrar(contrasena) };
+    guardada = JSON.parse(fs.readFileSync(archivo(), 'utf8'));
   } catch {
     return null;
+  }
+  const { contrasena, ...resto } = guardada;
+  try {
+    return { ...DEFAULTS, ...resto, contrasena: await descifrar(contrasena) };
+  } catch (err) {
+    // Contraseña cifrada con otra cuenta de Windows: se vuelve a pedir
+    console.error('No se pudo descifrar la contraseña guardada:', err.message);
+    return { ...DEFAULTS, ...resto, contrasena: '' };
   }
 }
 
@@ -77,10 +87,10 @@ function normalizar(c = {}) {
   };
 }
 
-function guardar(c) {
+async function guardar(c) {
   const n = normalizar(c);
   fs.mkdirSync(path.dirname(archivo()), { recursive: true });
-  fs.writeFileSync(archivo(), JSON.stringify({ ...n, contrasena: cifrar(n.contrasena) }, null, 2));
+  fs.writeFileSync(archivo(), JSON.stringify({ ...n, contrasena: await cifrar(n.contrasena) }, null, 2));
   return n;
 }
 
